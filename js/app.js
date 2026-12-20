@@ -1262,7 +1262,10 @@ function moveTabLens() {
   const act = document.querySelector('.tab.active');
   if (!lens || !act || !act.offsetWidth) return;
   lens.style.width = act.offsetWidth + 'px';
-  lens.style.transform = `translateX(${act.offsetLeft}px)`;
+  const vertical = document.documentElement.classList.contains('duo-rail');
+  lens.style.height = vertical ? act.offsetHeight + 'px' : '';
+  const y = vertical ? act.offsetTop - lens.offsetTop : 0;
+  lens.style.transform = `translate(${act.offsetLeft}px, ${y}px)`;
 }
 function slideIn(el, dir) {
   if (!el) return;
@@ -1271,7 +1274,40 @@ function slideIn(el, dir) {
   el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
   el.addEventListener('animationend', () => el.classList.remove('slide-l', 'slide-r'), { once: true });
 }
-window.addEventListener('resize', moveTabLens);
+// 以目前寬度辨別方向。iOS 旋轉後可用高度會扣掉狀態列，screen 也可能延遲更新。
+function updateDuoRail(){
+  const standalone=navigator.standalone===true || matchMedia('(display-mode: standalone)').matches;
+  const matchesPanel=(width,height)=>{
+    const near=(a,b)=>Math.abs(a-b)<=2;
+    const fullScreen=(near(screen.width,width)&&near(screen.height,height)) ||
+                     (near(screen.width,height)&&near(screen.height,width));
+    return near(innerWidth,width) && (fullScreen || (innerHeight>=height-110 && innerHeight<=height+2));
+  };
+  const enabled=standalone && navigator.maxTouchPoints>0;
+  const outerWide=enabled && matchesPanel(678,466);
+  // 內螢幕直向沿用底部導覽列，分割視窗也不強制改成側欄。
+  const rail=outerWide || (enabled && (matchesPanel(466,678) ||
+    matchesPanel(951,669) || matchesPanel(890,626)));
+  const classes=document.documentElement.classList;
+  classes.toggle('duo-rail',rail);
+  classes.toggle('duo-outer-wide',outerWide);
+  moveTabLens();
+  if (foodMap && S.tab === 'foodmap') foodMap.invalidateSize({pan:false});
+}
+let duoFrame,duoTimer;
+function scheduleDuoLayout(){
+  cancelAnimationFrame(duoFrame);
+  duoFrame=requestAnimationFrame(updateDuoRail);
+  clearTimeout(duoTimer);
+  duoTimer=setTimeout(updateDuoRail,350);
+}
+for(const event of ['resize','orientationchange','pageshow'])
+  window.addEventListener(event,scheduleDuoLayout);
+window.visualViewport?.addEventListener('resize',scheduleDuoLayout);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)scheduleDuoLayout();
+});
+scheduleDuoLayout();
 
 function switchTab(tab) {
   const dir = TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(S.tab);

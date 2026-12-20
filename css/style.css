@@ -969,3 +969,48 @@ input[type="time"] {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 2px; }
+
+/* Duo 主畫面模式：固定頂欄和捲動內容使用同一組邊界。 */
+.duo-rail {
+  --rail: max(84px, env(safe-area-inset-right, 0px));
+  --leading: env(safe-area-inset-left, 0px);
+  --nav-bottom: max(24px, var(--safe-b));
+  --nav-height: 180px; /* 三個 54px 按鈕、兩個間距及外框 */
+}
+.duo-outer-wide {
+  --rail: max(84px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --leading: var(--rail);
+  --nav-bottom: calc((100dvh - var(--nav-height)) / 2);
+}
+.duo-rail :is(#sticky-top, .modal-sheet, .as-sheet) {
+  left: var(--leading);
+  right: var(--rail);
+}
+.duo-rail #content {
+  margin-inline: var(--leading) var(--rail);
+  padding-bottom: calc(24px + var(--safe-b));
+}
+.duo-rail .app-title { font-size: 15px; }
+.duo-rail :is(.ical-btn, .logout-btn) { color: var(--text); }
+.duo-rail .tab-nav {
+  left: auto;
+  right: calc(var(--rail) / 2);
+  bottom: var(--nav-bottom);
+  transform: translateX(50%);
+  flex-direction: column;
+}
+.duo-rail .tab {
+  width: 56px; height: 54px; padding: 0;
+  flex-direction: column; gap: 2px; font-size: 11px;
+}
+.duo-rail .tab:not(.active) { color: var(--text); }
+.duo-rail .tab-icon { font-size: 19px; }
+.duo-rail .fab {
+  width: 52px; height: 52px;
+  right: calc(var(--rail) / 2 - 26px);
+  bottom: calc(var(--nav-bottom) + var(--nav-height) + 14px);
+}
+.duo-rail .toast {
+  left: calc((100% + var(--leading) - var(--rail)) / 2);
+  max-width: calc(100% - var(--leading) - var(--rail) - 24px);
+}
