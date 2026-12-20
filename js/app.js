@@ -117,7 +117,7 @@ function showApp() {
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   scrollRoot().scrollTo(0, 0);
-  requestAnimationFrame(moveTabLens);
+  scheduleDuoLayout();
   loadData();
 }
 
@@ -1300,6 +1300,31 @@ function rememberDuoRow() {
   }
 }
 duoContent.addEventListener('scroll', rememberDuoRow, {passive:true});
+// 只校正外層視窗，保留清單、彈窗與鍵盤自己的捲動位置。
+function syncDuoViewport(internal) {
+  const app = document.getElementById('app');
+  if (!internal) {
+    app.style.removeProperty('--duo-height');
+    app.style.removeProperty('--duo-top');
+    return;
+  }
+  const viewport = window.visualViewport;
+  if (app.classList.contains('hidden') || document.hidden ||
+      document.activeElement?.matches('input, textarea, select, [contenteditable]') ||
+      (viewport && Math.abs(viewport.scale - 1) > 0.01)) return;
+
+  if (window.scrollY) window.scrollTo(0, 0);
+  if (document.body.scrollTop) document.body.scrollTop = 0;
+  if (app.scrollTop) app.scrollTop = 0;
+  // 旋轉期間可能仍讀到前一個方向的尺寸。
+  if (viewport && Math.abs(viewport.width - innerWidth) > 2) return;
+  const height = viewport?.height || innerHeight;
+  const top = Math.max(0, viewport?.offsetTop || 0);
+  if (height <= 0 || top + height > innerHeight + 2) return;
+  app.style.setProperty('--duo-height', height + 'px');
+  app.style.setProperty('--duo-top', top + 'px');
+}
+
 function updateDuoRail(){
   const standalone=navigator.standalone===true || matchMedia('(display-mode: standalone)').matches;
   const matchesPanel=(width,height)=>{
@@ -1321,6 +1346,7 @@ function updateDuoRail(){
   classes.toggle('duo-scroll',internal);
   classes.toggle('duo-rail',rail);
   classes.toggle('duo-outer-wide',outerWide);
+  syncDuoViewport(internal);
   const root=scrollRoot();
   if (root!==oldRoot) root.scrollTo(0,oldY);
   if (internal && anchor?.row.isConnected && anchor.row.offsetHeight) {
@@ -1331,16 +1357,24 @@ function updateDuoRail(){
   moveTabLens();
   if (foodMap && S.tab === 'foodmap') foodMap.invalidateSize({pan:false});
 }
-let duoFrame,duoTimer;
+let duoFrame,duoTimer,duoSettled;
 function scheduleDuoLayout(){
   cancelAnimationFrame(duoFrame);
   duoFrame=requestAnimationFrame(updateDuoRail);
   clearTimeout(duoTimer);
+  clearTimeout(duoSettled);
   duoTimer=setTimeout(updateDuoRail,350);
+  duoSettled=setTimeout(updateDuoRail,900);
 }
 for(const event of ['resize','orientationchange','pageshow'])
   window.addEventListener(event,scheduleDuoLayout);
 window.visualViewport?.addEventListener('resize',scheduleDuoLayout);
+function checkDuoOffset() {
+  if (scrollRoot() === duoContent) scheduleDuoLayout();
+}
+window.visualViewport?.addEventListener('scroll',checkDuoOffset);
+window.addEventListener('scroll',checkDuoOffset,{passive:true});
+document.addEventListener('focusout',checkDuoOffset);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)scheduleDuoLayout();
 });
