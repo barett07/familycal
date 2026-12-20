@@ -38,7 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // 自動讓 #content 的 padding-top 跟著 #sticky-top 高度變化
   new ResizeObserver(() => {
     const h = document.getElementById('sticky-top').offsetHeight + 'px';
-    document.getElementById('content').style.paddingTop = h;
     document.documentElement.style.setProperty('--sticky-h', h);
   }).observe(document.getElementById('sticky-top'));
 
@@ -117,7 +116,7 @@ function showAuth() {
 function showApp() {
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  window.scrollTo(0, 0);
+  scrollRoot().scrollTo(0, 0);
   requestAnimationFrame(moveTabLens);
   loadData();
 }
@@ -256,7 +255,7 @@ function renderListView() {
     target = document.getElementById(`month-${todayKey}`);
   }
   if (target) {
-    requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    requestAnimationFrame(() => scrollToRow(target, 'instant'));
   }
 }
 
@@ -1025,7 +1024,7 @@ function focusPlace(id) {
     if (p.lat == null) showToast('這家店還沒有定位', true);
     return;
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollRoot().scrollTo({ top: 0, behavior: 'smooth' });
   foodMap.flyTo([p.lat, p.lng], Math.max(foodMap.getZoom(), 16), { duration: 0.6 });
   m.openPopup();
 }
@@ -1034,7 +1033,7 @@ function focusPlace(id) {
 function highlightPlaceCard(id) {
   const el = document.querySelector(`.place-item[data-id="${id}"]`);
   if (!el) return;
-  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  scrollToRow(el, 'smooth');
   el.classList.add('flash');
   setTimeout(() => el.classList.remove('flash'), 1200);
 }
@@ -1057,7 +1056,7 @@ function showPlaceMenu(id) {
 
 function startPinPick(id) {
   pinPickId = id;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollRoot().scrollTo({ top: 0, behavior: 'smooth' });
   showToast('請在地圖上點一下店家位置');
 }
 
@@ -1275,6 +1274,32 @@ function slideIn(el, dir) {
   el.addEventListener('animationend', () => el.classList.remove('slide-l', 'slide-r'), { once: true });
 }
 // 以目前寬度辨別方向。iOS 旋轉後可用高度會扣掉狀態列，screen 也可能延遲更新。
+function scrollToRow(row, behavior) {
+  const root = scrollRoot();
+  if (root === window) return row.scrollIntoView({block: 'start', behavior});
+  if (!row.isConnected || !row.offsetHeight) return;
+  root.scrollBy({top: row.getBoundingClientRect().top - root.getBoundingClientRect().top, behavior});
+}
+
+function scrollRoot() {
+  return document.documentElement.classList.contains('duo-scroll')
+    ? document.getElementById('content') : window;
+}
+
+// 換螢幕後文字可能重新折行，以可見的第一筆資料校正捲動位置。
+const duoContent = document.getElementById('content');
+let duoAnchor = null;
+function rememberDuoRow() {
+  duoAnchor = null;
+  if (scrollRoot() !== duoContent || !duoContent.scrollTop) return;
+  const box = duoContent.getBoundingClientRect();
+  const row = document.elementFromPoint(box.left + box.width / 2, box.top + 1)
+    ?.closest('.event-item, .month-header, .place-item');
+  if (row && duoContent.contains(row)) {
+    duoAnchor = {row, offset: row.getBoundingClientRect().top - box.top};
+  }
+}
+duoContent.addEventListener('scroll', rememberDuoRow, {passive:true});
 function updateDuoRail(){
   const standalone=navigator.standalone===true || matchMedia('(display-mode: standalone)').matches;
   const matchesPanel=(width,height)=>{
@@ -1289,8 +1314,20 @@ function updateDuoRail(){
   const rail=outerWide || (enabled && (matchesPanel(466,678) ||
     matchesPanel(951,669) || matchesPanel(890,626)));
   const classes=document.documentElement.classList;
+  const internal=rail || (enabled && (matchesPanel(669,951) || matchesPanel(626,890)));
+  const oldRoot=scrollRoot();
+  const oldY=oldRoot===window ? window.scrollY : duoContent.scrollTop;
+  const anchor=duoAnchor;
+  classes.toggle('duo-scroll',internal);
   classes.toggle('duo-rail',rail);
   classes.toggle('duo-outer-wide',outerWide);
+  const root=scrollRoot();
+  if (root!==oldRoot) root.scrollTo(0,oldY);
+  if (internal && anchor?.row.isConnected && anchor.row.offsetHeight) {
+    const delta=anchor.row.getBoundingClientRect().top - duoContent.getBoundingClientRect().top - anchor.offset;
+    if (Math.abs(delta)>1) duoContent.scrollTop+=delta;
+  }
+  rememberDuoRow();
   moveTabLens();
   if (foodMap && S.tab === 'foodmap') foodMap.invalidateSize({pan:false});
 }
@@ -1315,7 +1352,7 @@ function switchTab(tab) {
   pinPickId = null;  // 離開分頁就取消「點地圖定位」模式
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   document.getElementById('view-toggle-bar').classList.toggle('hidden', tab !== 'calendar');
-  window.scrollTo(0, 0);
+  scrollRoot().scrollTo(0, 0);
   render();
   requestAnimationFrame(moveTabLens);
   if (dir !== 0) slideIn(document.getElementById(tab + '-tab'), dir);
@@ -1323,7 +1360,7 @@ function switchTab(tab) {
 
 function switchView(view) {
   S.view = view;
-  window.scrollTo(0, 0);
+  scrollRoot().scrollTo(0, 0);
   if (view === 'grid') {
     const today = new Date();
     S.gridYear  = today.getFullYear();

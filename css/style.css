@@ -353,6 +353,7 @@ button { cursor: pointer; border: none; background: none; color: inherit; font-f
 
 /* ── Content Area ─────────────────────────────────────────────────────────── */
 #content {
+  padding-top: var(--sticky-h, 0px);
   padding-bottom: calc(150px + var(--safe-b));
 }
 
@@ -1013,4 +1014,33 @@ input[type="time"] {
 .duo-rail .toast {
   left: calc((100% + var(--leading) - var(--rail)) / 2);
   max-width: calc(100% - var(--leading) - var(--rail) - 24px);
+}
+
+/* Duo 獨立網頁 App 只捲動內容，摺疊時不讓整頁帶走頂欄與按鈕。 */
+html.duo-scroll, .duo-scroll body { height: 100%; overflow: hidden; }
+.duo-scroll #app {
+  position: relative;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.duo-scroll #sticky-top {
+  position: relative;
+  inset: auto;
+  flex: none;
+  margin-inline: var(--leading, 0px) var(--rail, 0px);
+}
+.duo-scroll #content {
+  flex: 1;
+  min-height: 0;
+  padding-top: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  --sticky-h: 0px;
+}
+.duo-scroll :is(.tab-nav, .fab) { position: absolute; }
+.duo-scroll #upcoming-banner.expanded #upcoming-list {
+  max-height: min(300px, 32svh);
+  overflow-y: auto;
 }
