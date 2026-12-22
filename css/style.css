@@ -39,9 +39,16 @@
   }
 }
 
+#startup {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; gap: 16px;
+  align-items: center; justify-content: center;
+  background: var(--bg); color: var(--text);
+}
+#startup-retry { padding: 12px 20px; border-radius: 12px; background: var(--s2); }
 html {
   height: auto;
-  background: transparent;
+  background: var(--bg);
 }
 
 body {
@@ -613,7 +620,14 @@ button { cursor: pointer; border: none; background: none; color: inherit; font-f
   max-height: calc(100svh - env(safe-area-inset-top, 0px) - 16px);
   overflow-y: auto;
 }
-.modal.open .modal-sheet { transform: translateY(0); }
+/* 動畫結束後移除位移，讓鍵盤和游標使用欄位本身的位置。 */
+.modal.open .modal-sheet { transform: none; }
+.modal-sheet { overscroll-behavior-y: contain; }
+.modal-overlay { touch-action: none; }
+html:has(.modal.open) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .modal-sheet, .modal-overlay { transition: none; }
+}
 
 .modal-handle {
   width: 36px; height: 4px;

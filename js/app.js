@@ -106,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ── Auth Screen ────────────────────────────────────────────────────────────
 function showAuth() {
+  document.getElementById('startup').classList.add('hidden');
   document.getElementById('auth-screen').classList.remove('hidden');
   document.getElementById('app').classList.add('hidden');
   const input = document.getElementById('passcode-input');
@@ -156,14 +157,37 @@ document.getElementById('auth-form').addEventListener('submit', async (e) => {
 
 // ── Data ───────────────────────────────────────────────────────────────────
 async function loadData() {
+  const startup = document.getElementById('startup');
+  const message = document.getElementById('startup-message');
+  const retry = document.getElementById('startup-retry');
+  startup.classList.remove('hidden');
+  retry.classList.add('hidden');
+  message.textContent = '載入行事曆中…';
+  const app = document.getElementById('app');
+  app.inert = true;
+  let timeout;
   try {
-    const [events, wishlist, places] = await Promise.all([Api.getEvents(), Api.getWishlist(), Api.getPlaces()]);
+    const [events, wishlist, places] = await Promise.race([
+      Promise.all([Api.getEvents(), Api.getWishlist(), Api.getPlaces()]),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('載入逾時')), 20000);
+      }),
+    ]);
     S.events   = events;
     S.wishlist = wishlist;
     S.places   = places;
     render();
+    // 等頂欄高度和近期行程的捲動位置確定後才顯示清單。
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      app.inert = false;
+      startup.classList.add('hidden');
+    }));
   } catch (err) {
     console.error('Load error:', err);
+    message.textContent = '無法載入行事曆，請檢查網路後重試。';
+    retry.classList.remove('hidden');
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -548,20 +572,40 @@ function deleteWish(id) {
 }
 
 // ── Modals ─────────────────────────────────────────────────────────────────
-function openModal(id) {
+// 每次開啟都取消上次尚未完成的聚焦或關閉動作。
+const modalRuns = new WeakMap();
+function openModal(id, focusId) {
   const m = document.getElementById(id);
+  const sheet = m.querySelector('.modal-sheet');
+  modalRuns.get(m)?.abort();
+  const run = new AbortController();
+  modalRuns.set(m, run);
+  const cancel = () => run.abort();
+  m.addEventListener('pointerdown', cancel, {signal: run.signal});
+  m.addEventListener('focusin', cancel, {signal: run.signal});
   m.classList.remove('hidden');
-  requestAnimationFrame(() => {
-    m.classList.add('open');
-    document.documentElement.style.background = 'transparent';
+  sheet.scrollTop = 0;
+  m.classList.add('open');
+  if (!focusId) return;
+  const transitions = sheet.getAnimations().filter(a => a.transitionProperty === 'transform');
+  Promise.allSettled(transitions.map(a => a.finished)).then(() => {
+    requestAnimationFrame(() => {
+      if (run.signal.aborted || !m.classList.contains('open')) return;
+      document.getElementById(focusId).focus({preventScroll:true});
+    });
   });
 }
 
 function closeModal(id) {
   const m = document.getElementById(id);
+  modalRuns.get(m)?.abort();
+  if (m.contains(document.activeElement)) document.activeElement.blur();
   m.classList.remove('open');
-  document.documentElement.style.background = '';
-  setTimeout(() => m.classList.add('hidden'), 300);
+  const run = new AbortController();
+  modalRuns.set(m, run);
+  setTimeout(() => {
+    if (!run.signal.aborted) m.classList.add('hidden');
+  }, 300);
 }
 
 // ── Modal 把手拖曳關閉(彈簧物理 damping 0.8 / response 0.3,Apple design)──
@@ -610,7 +654,7 @@ function closeModal(id) {
       const projected = y + (vel / 1000) * rate / (1 - rate) * 16;  // 動量投射
       if (projected > h * 0.35) {
         modal.classList.remove('open');
-        document.documentElement.style.background = '';
+        if (modal.contains(document.activeElement)) document.activeElement.blur();
         spring(h, vel / 60, () => {
           modal.classList.add('hidden');
           sheet.style.transform = ''; sheet.style.transition = '';
@@ -636,8 +680,7 @@ function openAddEvent(prefilledDate = null) {
   document.getElementById('event-notes').value     = '';
   document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('.type-btn[data-type="家庭出遊"]').classList.add('active');
-  openModal('event-modal');
-  setTimeout(() => document.getElementById('event-title').focus(), 320);
+  openModal('event-modal', 'event-title');
 }
 
 function openEditEvent(ev) {
@@ -722,8 +765,7 @@ function openAddWish() {
   document.getElementById('wish-name').value  = '';
   document.getElementById('wish-url').value   = '';
   document.getElementById('wish-notes').value = '';
-  openModal('wish-modal');
-  setTimeout(() => document.getElementById('wish-name').focus(), 320);
+  openModal('wish-modal', 'wish-name');
 }
 
 function openEditWish(w) {
