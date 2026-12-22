@@ -1384,14 +1384,17 @@ function updateDuoRail(){
   // 一般 iPhone 主畫面版也只捲動內容，避免長清單讓彈窗游標偏移。
   // 側欄仍由 Duo 螢幕尺寸獨立決定，Safari 分頁維持整頁捲動。
   const phoneApp = enabled && /\biPhone\b/i.test(navigator.userAgent);
-  const internal = phoneApp || rail || (enabled && (matchesPanel(669,951) || matchesPanel(626,890)));
+  const duoPanel = rail || (enabled && (matchesPanel(669,951) || matchesPanel(626,890)));
+  const internal = phoneApp || duoPanel;
   const oldRoot=scrollRoot();
   const oldY=oldRoot===window ? window.scrollY : duoContent.scrollTop;
   const anchor=duoAnchor;
   classes.toggle('app-scroll',internal);
   classes.toggle('duo-rail',rail);
   classes.toggle('duo-outer-wide',outerWide);
-  syncDuoViewport(internal);
+  // 一般 iPhone 不套用摺疊螢幕的可視高度及位移。
+  classes.toggle('phone-standalone', phoneApp && !duoPanel);
+  syncDuoViewport(duoPanel);
   const root=scrollRoot();
   if (root!==oldRoot) root.scrollTo(0,oldY);
   if (internal && anchor?.row.isConnected && anchor.row.offsetHeight) {

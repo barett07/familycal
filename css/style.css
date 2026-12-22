@@ -1041,6 +1041,11 @@ html.app-scroll, .app-scroll body { height: 100%; overflow: hidden; }
   flex-direction: column;
   overflow: hidden;
 }
+/* 彈窗位於 #app 外，與一般 iPhone 主畫面共用 CSS 的動態高度。 */
+.phone-standalone .modal {
+  bottom: auto;
+  height: 100dvh;
+}
 .app-scroll #sticky-top {
   position: relative;
   inset: auto;
