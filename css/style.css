@@ -1030,9 +1030,9 @@ input[type="time"] {
   max-width: calc(100% - var(--leading) - var(--rail) - 24px);
 }
 
-/* Duo 獨立網頁 App 只捲動內容，摺疊時不讓整頁帶走頂欄與按鈕。 */
-html.duo-scroll, .duo-scroll body { height: 100%; overflow: hidden; }
-.duo-scroll #app {
+/* iPhone 主畫面 App 只捲動內容，摺疊時不讓整頁帶走頂欄與按鈕。 */
+html.app-scroll, .app-scroll body { height: 100%; overflow: hidden; }
+.app-scroll #app {
   position: absolute;
   inset: var(--duo-top, 0px) 0 auto;
   min-height: 0;
@@ -1041,13 +1041,13 @@ html.duo-scroll, .duo-scroll body { height: 100%; overflow: hidden; }
   flex-direction: column;
   overflow: hidden;
 }
-.duo-scroll #sticky-top {
+.app-scroll #sticky-top {
   position: relative;
   inset: auto;
   flex: none;
   margin-inline: var(--leading, 0px) var(--rail, 0px);
 }
-.duo-scroll #content {
+.app-scroll #content {
   flex: 1;
   min-height: 0;
   padding-top: 0;
@@ -1055,8 +1055,8 @@ html.duo-scroll, .duo-scroll body { height: 100%; overflow: hidden; }
   overscroll-behavior: contain;
   --sticky-h: 0px;
 }
-.duo-scroll :is(.tab-nav, .fab) { position: absolute; }
-.duo-scroll #upcoming-banner.expanded #upcoming-list {
+.app-scroll :is(.tab-nav, .fab) { position: absolute; }
+.app-scroll #upcoming-banner.expanded #upcoming-list {
   max-height: min(300px, 32svh);
   overflow-y: auto;
 }

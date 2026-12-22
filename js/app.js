@@ -1324,7 +1324,7 @@ function scrollToRow(row, behavior) {
 }
 
 function scrollRoot() {
-  return document.documentElement.classList.contains('duo-scroll')
+  return document.documentElement.classList.contains('app-scroll')
     ? document.getElementById('content') : window;
 }
 
@@ -1381,11 +1381,14 @@ function updateDuoRail(){
   const rail=outerWide || (enabled && (matchesPanel(466,678) ||
     matchesPanel(951,669) || matchesPanel(890,626)));
   const classes=document.documentElement.classList;
-  const internal=rail || (enabled && (matchesPanel(669,951) || matchesPanel(626,890)));
+  // 一般 iPhone 主畫面版也只捲動內容，避免長清單讓彈窗游標偏移。
+  // 側欄仍由 Duo 螢幕尺寸獨立決定，Safari 分頁維持整頁捲動。
+  const phoneApp = enabled && /\biPhone\b/i.test(navigator.userAgent);
+  const internal = phoneApp || rail || (enabled && (matchesPanel(669,951) || matchesPanel(626,890)));
   const oldRoot=scrollRoot();
   const oldY=oldRoot===window ? window.scrollY : duoContent.scrollTop;
   const anchor=duoAnchor;
-  classes.toggle('duo-scroll',internal);
+  classes.toggle('app-scroll',internal);
   classes.toggle('duo-rail',rail);
   classes.toggle('duo-outer-wide',outerWide);
   syncDuoViewport(internal);
