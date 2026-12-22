@@ -45,6 +45,13 @@
   align-items: center; justify-content: center;
   background: var(--bg); color: var(--text);
 }
+/* 主畫面啟動時先顯示底色，快速載入不閃出文字，錯誤訊息立即顯示。 */
+@media (display-mode: standalone) {
+  #startup:has(#startup-retry.hidden) #startup-message {
+    animation: startup-ready 120ms ease-out 500ms backwards;
+  }
+}
+@keyframes startup-ready { from { opacity: 0; } to { opacity: 1; } }
 #startup-retry { padding: 12px 20px; border-radius: 12px; background: var(--s2); }
 html {
   height: auto;
