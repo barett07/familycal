@@ -1041,10 +1041,10 @@ html.app-scroll, .app-scroll body { height: 100%; overflow: hidden; }
   flex-direction: column;
   overflow: hidden;
 }
-/* 彈窗位於 #app 外，與一般 iPhone 主畫面共用 CSS 的動態高度。 */
-.phone-standalone .modal {
-  bottom: auto;
-  height: 100dvh;
+/* 一般 iPhone 主畫面版和 .modal 一樣貼齊四邊，避免啟動時動態高度偏短。 */
+.phone-standalone #app {
+  inset: 0;
+  height: auto;
 }
 .app-scroll #sticky-top {
   position: relative;
